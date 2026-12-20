@@ -247,8 +247,9 @@ async function overpass(q) {
   let lastErr;
   for (const url of ENDPOINTS) {
     try {
-      const res = await fetch(url, {method: 'POST', body: 'data=' + encodeURIComponent(q),
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'}});
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+      const res = await fetch(url, {method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'}}).finally(() => clearTimeout(timer));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
     } catch (e) { lastErr = e; }
@@ -262,7 +263,22 @@ function toStore(el) {
   const addr = [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
   return {id: el.type + el.id, lat, lon, name, addr, hours: t.opening_hours || ''};
 }
+async function loadAll() {
+  // Hele landet, ferdig hentet av GitHub-jobben (stores.json ligger ved siden av appen)
+  try {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+    const res = await fetch('stores.json', {cache: 'no-cache', signal: ctl.signal}).finally(() => clearTimeout(timer));
+    if (!res.ok) return false;
+    const list = await res.json();
+    if (!Array.isArray(list) || list.length < 50) return false;
+    stores = list; fetchedAt = {all: true};
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({at: fetchedAt, stores, t: Date.now()})); } catch {}
+    return true;
+  } catch { return false; }
+}
 async function loadStores(p) {
+  setMsg('Henter pollisten …');
+  if (await loadAll()) return;
   for (const r of RADII) {
     setMsg(`Leter etter pol innen ${fmtDist(r)} …`);
     const data = await overpass(query(p.lat.toFixed(5), p.lon.toFixed(5), r));
@@ -351,7 +367,7 @@ async function startCompass() {
 let busy = false;
 async function onPos(p) {
   pos = {lat: p.coords.latitude, lon: p.coords.longitude};
-  if (!busy && (!fetchedAt || distance(pos, fetchedAt) > 5000)) {
+  if (!busy && (!fetchedAt || (!fetchedAt.all && distance(pos, fetchedAt) > 5000))) {
     busy = true;
     try { await loadStores(pos); }
     catch (e) {
