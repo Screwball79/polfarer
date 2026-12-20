@@ -1,0 +1,11 @@
+{
+  "name": "Polfarer Ekspedisjon",
+  "short_name": "Ekspedisjon",
+  "description": "Kompasset som peker til nærmeste polet.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d2b53",
+  "theme_color": "#1d2b53",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

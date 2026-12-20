@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polfarer Ekspedisjon</title>
+<meta name="description" content="Retro polarekspedisjon: jo nærmere polet du kommer, jo høyere klatrer du. Toppen er 2469 moh.">
+<meta name="theme-color" content="#4fa8e6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#1d2b53;--ink:#10142b;--snow:#fff1e8;--pink:#ff77a8;--plum:#7e2553;--sun:#ffa300;--gold:#ffcf4a;--sea:#1d6fa5;--green:#00b05a;--red:#ff004d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);overflow:hidden}
+body{font:16px/1.4 Rubik,system-ui,sans-serif;color:var(--snow);-webkit-tap-highlight-color:transparent}
+.px{font-family:"Pixelify Sans",monospace}
+.stage{position:fixed;inset:0;margin:0 auto;width:min(100vw,calc(100dvh * .62));overflow:hidden;background:#0b2346;display:flex;flex-direction:column}
+.sky{position:relative;flex:1;min-height:0}
+.sky>svg.layer{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* pikselrammer */
+.panel{background:#10142bdd;border:3px solid var(--snow);box-shadow:0 0 0 3px var(--ink),5px 5px 0 3px #0008;border-radius:4px}
+/* HUD */
+.hud{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#compass{width:clamp(108px,30vw,140px);aspect-ratio:1;filter:drop-shadow(4px 6px 0 #0007)}
+.moh{padding:8px 12px 10px;text-align:right;min-width:142px}
+.moh .lbl{font-size:13px;opacity:.85;letter-spacing:.5px}
+.moh .num{font-size:40px;line-height:1;font-weight:700;color:var(--gold);text-shadow:3px 3px 0 var(--plum)}
+.moh .num small{font-size:18px;color:var(--snow);text-shadow:none;margin-left:4px}
+.bar{height:10px;margin-top:8px;background:#ffffff22;border:2px solid var(--snow);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--gold) 0 6px,var(--sun) 6px 8px);width:0}
+.moh .max{font-size:12px;opacity:.8;margin-top:5px}
+/* bunnpanel */
+.bottom{padding:4px 10px calc(env(safe-area-inset-bottom) + 10px);display:grid;gap:8px;background:linear-gradient(#1a4f86,#0b2346 60%)}
+#toast{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);font-size:14px;padding:5px 12px;text-align:center;max-width:100%}
+.info{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.dist{font-size:34px;font-weight:700;line-height:1;color:var(--gold)}
+.name{font-weight:600;font-size:18px;line-height:1.2}
+.meta{font-size:13px;opacity:.8}
+.pill{justify-self:start;font-size:13px;padding:2px 9px;border:2px solid var(--snow);border-radius:2px;margin-top:4px}
+.open{background:var(--green)}.closed{background:var(--red)}.unknown{background:#ffffff22}
+.btns{grid-row:1/span 4;grid-column:2;grid-row-start:1;display:grid;gap:8px;align-content:center}
+button,.btn{font:700 16px "Pixelify Sans",monospace;color:var(--ink);background:var(--gold);border:3px solid var(--ink);
+  box-shadow:inset -3px -3px 0 #c77a00,3px 3px 0 var(--ink);border-radius:2px;padding:10px 14px;min-height:46px;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active,.btn:active{transform:translate(2px,2px);box-shadow:inset -3px -3px 0 #c77a00,1px 1px 0 var(--ink)}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.alt{background:var(--snow);box-shadow:inset -3px -3px 0 #c2b8b0,3px 3px 0 var(--ink)}
+/* liste */
+#sheet{padding:10px 12px;max-height:42dvh;overflow:auto}
+#sheet h2{margin:0 0 8px;font-size:18px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#list button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:10px;padding:9px 10px;min-height:44px;cursor:pointer;border:2px solid #ffffff33;border-radius:2px}
+#list button.sel{border-color:var(--gold)}
+#list button:focus-visible{outline:3px solid var(--pink)}
+.fine{font-size:12px;opacity:.7;margin:10px 0 0}
+.fine a{color:inherit}
+/* prøvemodus */
+#demo{grid-column:1/-1;display:grid;gap:2px;margin-top:6px;padding-top:6px;border-top:2px dashed #ffffff33}
+#demo label{font-size:14px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+/* start */
+#intro{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(#1d2b53cc,#1d2b5300 70%)}
+#intro .panel{padding:22px 20px;max-width:360px;text-align:center}
+#intro h1{margin:0;font:700 48px/1 "Pixelify Sans",monospace;color:var(--gold);text-shadow:4px 4px 0 var(--plum);letter-spacing:1px}
+#intro p{margin:12px 0}
+#intro .sub{font-family:"Pixelify Sans",monospace;font-size:18px;color:var(--pink);margin-top:6px}
+#intro .row{display:grid;gap:10px;margin-top:16px}
+#intro .link{all:unset;cursor:pointer;font-size:14px;text-decoration:underline;opacity:.85;padding:8px}
+@media(max-height:740px){#compass{width:96px}.moh{min-width:120px;padding:6px 10px 8px}.moh .num{font-size:30px}.moh .max{font-size:11px}.dist{font-size:28px}.info{padding:10px 12px}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+ <div class="sky">
+  <!-- himmel (statisk) -->
+  <svg id="bg" class="layer" viewBox="0 0 400 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop id="sk0" offset="0" stop-color="#4fa8e6"/><stop id="sk1" offset=".55" stop-color="#8fd0f5"/><stop id="sk2" offset="1" stop-color="#e4f6ff"/>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <rect x="-200" width="800" height="620" fill="url(#sky)"/>
+    <g id="stars" opacity="0"></g>
+    <g id="aurora" filter="url(#glow)" opacity="0">
+      <path d="M-120 170 C40 120 120 210 220 160 S380 120 520 180" fill="none" stroke="#00e436" stroke-width="16"/>
+      <path d="M-120 240 C80 200 150 260 250 220 S400 210 520 250" fill="none" stroke="#29adff" stroke-width="10" opacity=".7"/>
+    </g>
+  </svg>
+  <!-- verden (kameraet følger polfareren) -->
+  <svg id="world" class="layer" viewBox="0 0 340 527" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="cracks" width="90" height="70" patternUnits="userSpaceOnUse">
+        <path d="M10 10 l14 12 l-4 14 M50 30 l18 -8 l10 12 M30 55 l16 6" fill="none" stroke="#9fb2c8" stroke-width="1.3" opacity=".7"/>
+        <path d="M58 58 q10 -6 22 0" fill="none" stroke="#ffffff" stroke-width="2" opacity=".8"/>
+        <rect x="70" y="44" width="3" height="3" fill="#fff"/><rect x="20" y="40" width="2" height="2" fill="#fff"/>
+      </pattern>
+      <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e86c1"/><stop offset=".25" stop-color="#1d5a94"/><stop offset="1" stop-color="#0b2346"/></linearGradient>
+    </defs>
+    <g id="far"></g>
+    <g id="mid"></g>
+    <g id="cam">
+      <!-- hav og isfjell -->
+      <rect x="-600" y="500" width="900" height="700" fill="url(#seaG)"/>
+      <g id="waves" fill="#fff1e8" opacity=".35"></g>
+      <path d="M40 503 L40 430 L70 380 L95 392 L118 345 L142 380 L160 415 L176 503Z" fill="#fff1e8"/>
+      <path d="M118 345 L142 380 L160 415 L176 503 L130 503 L132 430Z" fill="#c2d8f0"/>
+      <path d="M70 380 L95 392 L84 410 L66 405Z" fill="#c2d8f0" opacity=".7"/>
+      <path d="M40 505 L176 505 L160 560 L110 590 L60 570 L40 540Z" fill="#c2d8f0" opacity=".22"/>
+      <!-- isbakken -->
+      <path id="gBody" fill="#d5dfea"/>
+      <path id="gCrack" fill="url(#cracks)"/>
+      <g id="rocks"></g>
+      <path id="gIce" fill="#eaf1f8"/>
+      <path id="gShade" fill="#c3d2e3"/>
+      <path id="gSnow" fill="#ffffff"/>
+      <g id="deco"></g>
+      <g id="signs" font-family="'Pixelify Sans',monospace" text-anchor="middle"></g>
+      <!-- polet på toppen -->
+      <g id="polet">
+        <rect x="-42" y="-50" width="84" height="6" fill="#b49a72" stroke="#10142b" stroke-width="2"/>
+        <rect x="-39" y="-45" width="78" height="45" fill="#dcc7a1" stroke="#10142b" stroke-width="2"/>
+        <path d="M-39 -36 h78 M-39 -27 h78 M-39 -18 h78 M-39 -9 h78 M-20 -45 v9 M5 -45 v9 M25 -45 v9 M-30 -36 v9 M-8 -36 v9 M15 -36 v9 M-25 -27 v9 M0 -27 v9 M30 -27 v9 M-30 -18 v9 M20 -18 v9 M-20 -9 v9 M28 -9 v9"
+              stroke="#bfa57c" stroke-width="1"/>
+        <rect x="-34" y="-42" width="68" height="11" fill="#0b4d3b" stroke="#10142b" stroke-width="1.5"/>
+        <text x="0" y="-33.6" font-family="Rubik, sans-serif" font-size="7.2" font-weight="600" fill="#ffffff" text-anchor="middle" letter-spacing=".3">VINMONOPOLET</text>
+        <g stroke="#0b4d3b" stroke-width="1.6">
+          <rect x="-34" y="-26" width="22" height="18" fill="#ffe9a8"/>
+          <rect x="12" y="-26" width="22" height="18" fill="#ffe9a8"/>
+          <rect x="-8" y="-27" width="16" height="27" fill="#a9d3e6"/>
+        </g>
+        <path d="M-34 -17 h22 M12 -17 h22" stroke="#9a7a4a" stroke-width="1.2"/>
+        <g fill="#0b4d3b"><rect x="-31" y="-23" width="2.5" height="6"/><rect x="-26" y="-22" width="2.5" height="5"/><rect x="16" y="-23" width="2.5" height="6"/><rect x="26" y="-22" width="2.5" height="5"/><rect x="-30" y="-14" width="2.5" height="6"/><rect x="21" y="-14" width="2.5" height="6"/></g>
+        <g fill="#8b1e3f"><rect x="-21" y="-23" width="2.5" height="6"/><rect x="-17" y="-14" width="2.5" height="6"/><rect x="21" y="-23" width="2.5" height="6"/><rect x="29" y="-14" width="2.5" height="6"/></g>
+        <path d="M-5 -24 l4 8 M3 -24 l3 6" stroke="#fff" stroke-width="1.5" opacity=".7"/>
+        <rect x="-1" y="-15" width="2" height="4" fill="#10142b"/>
+        <rect x="-44" y="-1" width="88" height="3" fill="#ffffff"/>
+        <rect x="36" y="-74" width="2" height="25" fill="#10142b"/>
+        <path d="M38 -73 h14 l-3 4.5 l3 4.5 h-14z" fill="#0b4d3b" stroke="#10142b" stroke-width="1.2">
+          <animate attributeName="d" dur="1.2s" repeatCount="indefinite" values="M38 -73 h14 l-3 4.5 l3 4.5 h-14z;M38 -72 h13 l-2 4.5 l3 4 h-14z;M38 -73 h14 l-3 4.5 l3 4.5 h-14z"/>
+        </path>
+      </g>
+      <rect id="night" x="-1000" y="-2000" width="6000" height="4000" fill="#141c3d" opacity="0"/>
+      <!-- båten -->
+      <g transform="translate(95 -88)"><g id="boat">
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 2.5;0 0" dur="2.4s" repeatCount="indefinite"/>
+        <rect x="126" y="556" width="2" height="34" fill="#10142b"/>
+        <path d="M128 558 L146 580 L128 580Z" fill="#fff1e8" stroke="#10142b" stroke-width="1.5"/>
+        <path d="M100 588 H150 L142 600 H108Z" fill="#ab5236" stroke="#10142b" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="104" y="591" width="42" height="3" fill="#ff004d"/>
+      </g></g>
+      <!-- polfareren -->
+      <g id="hero">
+        <g id="heroFlip">
+          <ellipse cx="0" cy="0.5" rx="7" ry="1.8" fill="#10142b" opacity=".35"/>
+          <rect id="legL" x="-4.5" y="-8" width="3.5" height="8" fill="#1d2b53"/>
+          <rect id="legR" x="1" y="-8" width="3.5" height="8" fill="#1d2b53"/>
+          <rect x="-9.5" y="-19" width="5" height="10" rx="1" fill="#ab5236" stroke="#10142b" stroke-width="1.2"/>
+          <rect x="-6" y="-20" width="12" height="13" rx="3" fill="#ff004d" stroke="#10142b" stroke-width="1.5"/>
+          <rect x="-6" y="-12" width="12" height="2" fill="#7e2553"/>
+          <circle cx="0" cy="-24" r="6.5" fill="#fff1e8" stroke="#10142b" stroke-width="1.5"/>
+          <circle cx="0.8" cy="-23.6" r="4" fill="#ffccaa"/>
+          <rect x="1" y="-25" width="1.3" height="1.6" fill="#10142b"/><rect x="3.4" y="-25" width="1.3" height="1.6" fill="#10142b"/>
+          <path d="M5 -16 L10 -2" stroke="#10142b" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+        <g id="bubble" hidden>
+          <rect x="-24" y="-52" width="48" height="18" fill="#fff1e8" stroke="#10142b" stroke-width="2"/>
+          <path d="M-4 -34 L0 -29 L4 -34Z" fill="#fff1e8" stroke="#10142b" stroke-width="2" stroke-linejoin="round"/>
+          <text x="0" y="-39" font-family="'Pixelify Sans',monospace" font-size="12" font-weight="700" fill="#10142b" text-anchor="middle">Skål!</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+
+  <!-- HUD -->
+  <div class="hud">
+    <svg id="compass" viewBox="0 0 200 200" aria-label="Kompass">
+      <defs>
+        <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".35" stop-color="#e8b33c"/><stop offset=".55" stop-color="#ffdf70"/><stop offset="1" stop-color="#9c6414"/></linearGradient>
+        <radialGradient id="card" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff8e4"/><stop offset="1" stop-color="#e8d6a8"/></radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="96" fill="url(#brass)" stroke="#10142b" stroke-width="5"/>
+      <circle cx="100" cy="100" r="84" fill="none" stroke="#9c6414" stroke-width="3"/>
+      <g id="rivets"></g>
+      <circle cx="100" cy="100" r="76" fill="#10142b"/>
+      <circle cx="100" cy="100" r="72" fill="url(#card)"/>
+      <g id="dial">
+        <g id="cticks"></g>
+        <g id="crose"></g>
+        <g font-family="'Pixelify Sans',monospace" font-weight="700" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#1d2b53">
+          <text x="100" y="43" fill="#ff004d">N</text><text x="157" y="100">Ø</text><text x="100" y="157">S</text><text x="43" y="100">V</text>
+        </g>
+      </g>
+      <path d="M100 26 l-5 -8 h10z" fill="#ff004d" stroke="#10142b" stroke-width="2"/>
+      <g id="needle">
+        <path d="M100 34 L110 100 L100 108 L90 100Z" fill="#ff004d" stroke="#10142b" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M100 166 L110 100 L100 92 L90 100Z" fill="#fff1e8" stroke="#10142b" stroke-width="3" stroke-linejoin="round"/>
+      </g>
+      <circle cx="100" cy="100" r="9" fill="url(#brass)" stroke="#10142b" stroke-width="3"/>
+      <path d="M48 70 A58 58 0 0 1 90 40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+    </svg>
+    <div class="moh panel px">
+      <div class="lbl">HØYDE</div>
+      <div class="num"><span id="mohNum">0</span><small>moh</small></div>
+      <div class="bar"><i id="mohBar"></i></div>
+      <div class="max" id="next">Neste: Fløyen 320</div>
+    </div>
+  </div>
+
+  <div id="toast" class="panel" hidden></div>
+ </div>
+
+  <!-- bunn -->
+  <div class="bottom">
+    <section id="sheet" class="panel" hidden>
+      <h2 class="px">Andre pol i nærheten</h2>
+      <ul id="list"></ul>
+      <p class="fine">Uoffisiell hobbyapp, ikke tilknyttet Vinmonopolet. Butikkdata © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragsytere</a>. Åpningstider kan avvike på helligdager. Drikk med måte!</p>
+    </section>
+    <section class="info panel" aria-live="polite">
+      <div class="dist px" id="dist">–</div>
+      <div class="name" id="name">Ekspedisjonen har ikke startet</div>
+      <div class="meta" id="meta"></div>
+      <span class="pill unknown" id="status" hidden></span>
+      <div id="demo" hidden>
+      <label for="demoRange"><span class="px">Prøvemodus: avstand</span><b id="demoVal" class="px"></b></label>
+      <input id="demoRange" type="range" min="0" max="1000" value="1000">
+    </div>
+      <div class="btns">
+        <a class="btn" id="maps" href="#" target="_blank" rel="noopener" hidden>Kart</a>
+        <button class="alt" id="more" type="button" hidden>Flere</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- start -->
+  <div id="intro">
+    <div class="panel">
+      <h1>POLFARER</h1>
+      <div class="sub">Ekspedisjonen til nærmeste pol</div>
+      <p>Du starter på havnivå ved isfjellet. Jo nærmere polet du kommer, jo høyere klatrer du. Underveis passerer du kjente fjell. Når du står i døra, er du på toppen: 2469 moh, like høyt som Galdhøpiggen.</p>
+      <div class="row">
+        <button id="start" type="button">Start ekspedisjon</button>
+        <button id="demoBtn" class="link" type="button">Bare prøv (uten GPS)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const RADII = [15000, 60000, 250000, 800000];
+const CACHE_KEY = 'polfarer-cache-v1';
+const MAX_ALT = 2469;            // Galdhøpiggen
+const ARRIVED = 40;              // meter: da står du i døra
+
+let pos = null, stores = [], fetchedAt = null, chosen = null, manualPick = false, demo = false, demoDist = 30000;
+let heading = null, smooth = null, hasCompass = false, needleAngle = 0, dialAngle = 0;
+
+// ---------- Høyde: lavt lenge, så bratt opp den siste kilometeren ----------
+function altitude(d) {
+  if (d <= ARRIVED) return MAX_ALT;
+  return MAX_ALT * (0.968 * Math.exp(-d / 350) + 0.032 * Math.exp(-d / 8000));
+}
+
+// ---------- Verden: isbakken mot høyre, fjellskilt og polet til slutt ----------
+const SEA = 500, SHORE = 250, LEN = 2800, RISE = 1500, END = SHORE + LEN, BOAT_X = 213;
+const MOUNTAINS = [
+  {name: 'Fløyen', h: 320}, {name: 'Preikestolen', h: 604}, {name: 'Trolltunga', h: 1180},
+  {name: 'Besseggen', h: 1743}, {name: 'Gaustatoppen', h: 1883}, {name: 'Snøhetta', h: 2286},
+  {name: 'Store Skagastølstind', h: 2405}
+];
+function gy(x) {                                   // bakkehøyde (y) i verden
+  if (x <= SHORE) return SEA;
+  if (x >= END) return SEA - RISE;
+  const u = (x - SHORE) / LEN;
+  return SEA - RISE * u - 16 * Math.sin((x - SHORE) / 55) * Math.min(1, u * 20, (1 - u) * 20);
+}
+const altToX = h => h < 2 ? BOAT_X : h >= MAX_ALT ? END + 22 : SHORE + (h / MAX_ALT) * LEN;
+
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+$('stars').innerHTML = Array.from({length: 80}, () => {
+  const s = rnd() < .15 ? 2.5 : 1.5;
+  return `<rect x="${(rnd() * 600 - 100).toFixed(0)}" y="${(rnd() * 420).toFixed(0)}" width="${s}" height="${s}" fill="#fff1e8" opacity="${(.4 + rnd() * .6).toFixed(2)}"/>`;
+}).join('');
+$('waves').innerHTML = Array.from({length: 40}, () =>
+  `<rect x="${(rnd() * 860 - 600).toFixed(0)}" y="${(508 + rnd() * 160).toFixed(0)}" width="${(8 + rnd() * 22).toFixed(0)}" height="2"/>`).join('');
+
+// fjerne isfjell i bakgrunnen (parallakse)
+function range(w, base, lo, hi, col, cap) {
+  let x = -60, d = `M${x} 900 L${x} ${base}`, caps = '';
+  while (x < w) {
+    const pw = 50 + rnd() * 90, top = lo + rnd() * (hi - lo), px = x + pw / 2;
+    d += ` L${px.toFixed(0)} ${top.toFixed(0)} L${(x + pw).toFixed(0)} ${(base - rnd() * 30).toFixed(0)}`;
+    caps += `<path d="M${px.toFixed(0)} ${top.toFixed(0)} l${(pw * .22).toFixed(0)} ${(pw * .25).toFixed(0)} l-${(pw * .1).toFixed(0)} -4 l-${(pw * .12).toFixed(0)} 8 l-${(pw * .12).toFixed(0)} -8 l-${(pw * .1).toFixed(0)} 4z" fill="${cap}"/>`;
+    x += pw;
+  }
+  return `<path d="${d} L${w} 900Z" fill="${col}"/>` + caps;
+}
+$('far').innerHTML = range(1400, 470, 300, 400, '#8ea6c8', '#f4f8ff');
+$('mid').innerHTML = range(2400, 540, 400, 480, '#aebfd8', '#ffffff');
+
+// isbakken
+const top = [];
+for (let x = SHORE - 30; x <= END + 600; x += 8) top.push([x, gy(x)]);
+const line = (pts, dy = 0) => pts.map(([x, y]) => `${x.toFixed(0)} ${(y + dy).toFixed(1)}`).join(' L');
+const band = (a, b) => `M${line(top, a)} L${line([...top].reverse(), b)}Z`;
+const body = `M${SHORE - 60} ${SEA + 30} L${line(top)} L${END + 600} ${SEA + 600} L${SHORE - 60} ${SEA + 600}Z`;
+$('gBody').setAttribute('d', body);
+$('gCrack').setAttribute('d', body);
+$('gIce').setAttribute('d', band(0, 34));
+$('gSnow').setAttribute('d', band(-1, 8));
+$('gShade').setAttribute('d', band(8, 13));
+// steiner som stikker ut av snøen
+let rocks = '';
+for (let x = SHORE + 70; x < END + 500; x += 90 + rnd() * 140) {
+  const y = gy(x) + 30 + rnd() * 60, w = 18 + rnd() * 30, h = 10 + rnd() * 16;
+  rocks += `<path d="M${(x - w / 2).toFixed(0)} ${y.toFixed(0)} l${(w * .3).toFixed(0)} -${h.toFixed(0)} l${(w * .45).toFixed(0)} ${(h * .3).toFixed(0)} l${(w * .25).toFixed(0)} ${(h * .7).toFixed(0)}z" fill="#6b7686"/>` +
+           `<path d="M${(x - w / 2).toFixed(0)} ${y.toFixed(0)} l${(w * .3).toFixed(0)} -${h.toFixed(0)} l${(w * .12).toFixed(0)} ${(h * .45).toFixed(0)}z" fill="#8d98a8"/>` +
+           `<path d="M${(x - w / 2 - 4).toFixed(0)} ${(y + 1).toFixed(0)} h${(w + 8).toFixed(0)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+}
+$('rocks').innerHTML = rocks;
+
+// istapper, iskrystaller og glitter langs bakken
+let deco = '';
+for (let x = SHORE + 40; x < END + 500; x += 40 + rnd() * 60) {
+  const y = gy(x), r = rnd();
+  if (r < .45) { const h = 8 + rnd() * 14; deco += `<path d="M${x.toFixed(0)} ${(y + 2).toFixed(0)} l4 -${h.toFixed(0)} l4 ${h.toFixed(0)}z M${(x + 6).toFixed(0)} ${(y + 2).toFixed(0)} l3 -${(h * .6).toFixed(0)} l3 ${(h * .6).toFixed(0)}z" fill="#ffffff" stroke="#8fa3bb" stroke-width="1.2"/>`; }
+  else if (r < .7) deco += `<path d="M${x.toFixed(0)} ${(y + 12).toFixed(0)} l3 10 l3 -10z M${(x + 8).toFixed(0)} ${(y + 12).toFixed(0)} l2 7 l2 -7z" fill="#b5c6da" opacity=".9"/>`;
+  else deco += `<path d="M${x.toFixed(0)} ${(y - 14).toFixed(0)} v6 M${(x - 3).toFixed(0)} ${(y - 11).toFixed(0)} h6" stroke="#9fb2c8" stroke-width="1.5" opacity=".8"/>`;
+}
+$('deco').innerHTML = deco;
+
+// fjellskilt på riktig høyde
+const sign = (x, name, h, wide) => {
+  const y = gy(x), w = Math.max(64, name.length * 6.6 + 14);
+  return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})">
+    <rect x="-2" y="-36" width="4" height="36" fill="#6b3a1a"/>
+    <rect x="${-w / 2}" y="-64" width="${w}" height="30" fill="#c98a4b" stroke="#10142b" stroke-width="2"/>
+    <rect x="${-w / 2 + 3}" y="-61" width="${w - 6}" height="2" fill="#e0a868"/>
+    <text y="-51" font-size="11" font-weight="700" fill="#10142b">${name}</text>
+    <text y="-39" font-size="10" fill="#3b1d0a">${h} moh</text>
+    <path d="M${-w / 2 + 2} -64 v-4 h${w - 4} v4" fill="#f4fbff"/></g>`;
+};
+$('signs').innerHTML = MOUNTAINS.map(m => sign(altToX(m.h), m.name, m.h)).join('') + sign(END + 205, 'Galdhøpiggen', MAX_ALT);
+$('polet').setAttribute('transform', `translate(${END + 100} ${SEA - RISE}) scale(1.25)`);
+
+function milestone(alt) {
+  let passed = null, next = null;
+  for (const m of MOUNTAINS) { if (m.h <= alt) passed = m; else if (!next) next = m; }
+  return {passed, next: next || (alt < MAX_ALT ? {name: 'Galdhøpiggen', h: MAX_ALT} : null)};
+}
+function milestoneText(alt) {
+  if (alt >= MAX_ALT) return 'På toppen av Galdhøpiggen, 2469 moh';
+  const {passed} = milestone(alt);
+  return passed ? `Forbi ${passed.name}, ${passed.h} moh` : 'Ved havet, nedenfor alle fjellene';
+}
+
+// ---------- Kompass (gull, skipsstil) ----------
+const P = (r, d, c = 100) => [c + Math.sin(rad(d)) * r, c - Math.cos(rad(d)) * r].map(n => n.toFixed(1)).join(' ');
+$('rivets').innerHTML = Array.from({length: 8}, (_, i) => { const [x, y] = P(90, i * 45 + 22.5).split(' '); return `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff3a8" stroke="#10142b" stroke-width="1.5"/>`; }).join('');
+$('cticks').innerHTML = Array.from({length: 36}, (_, i) => `<path d="M${P(i % 9 ? 64 : 58, i * 10)} L${P(71, i * 10)}" stroke="#1d2b53" stroke-width="${i % 9 ? 1.5 : 3}"/>`).join('');
+$('crose').innerHTML = [45, 135, 225, 315].map(d => `<path d="M100 100 L${P(5, d - 45)} L${P(30, d)} L${P(5, d + 45)}Z" fill="#e8b33c" stroke="#1d2b53" stroke-width="1"/>`).join('') +
+  [0, 90, 180, 270].map(d => `<path d="M100 100 L${P(7, d - 45)} L${P(44, d)} Z" fill="#1d2b53"/><path d="M100 100 L${P(7, d + 45)} L${P(44, d)} Z" fill="#7e2553"/>`).join('');
+
+// ---------- Geometri ----------
+function distance(a, b) {
+  const R = 6371000, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b) {
+  const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon));
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+const fmtDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('no', {maximumFractionDigits: m < 10000 ? 1 : 0})} km`;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// ---------- Åpningstider (enkel OSM-tolker) ----------
+const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const DAY_NO = {Mo: 'man', Tu: 'tir', We: 'ons', Th: 'tor', Fr: 'fre', Sa: 'lør', Su: 'søn', PH: 'helligdag'};
+function parseHours(str) {
+  if (!str) return null;
+  const week = Array.from({length: 7}, () => []);
+  for (const part of str.split(';').map(s => s.trim()).filter(Boolean)) {
+    const m = part.match(/^([A-Za-z,\- ]+?)\s+(off|closed|[\d:,\- ]+)$/);
+    if (!m) { if (/^PH/.test(part)) continue; return null; }
+    const days = [];
+    for (const seg of m[1].split(',').map(s => s.trim())) {
+      if (seg === 'PH') continue;
+      const [a, b] = seg.split('-').map(s => DAYS.indexOf(s.trim()));
+      if (a < 0 || (b !== undefined && b < 0)) return null;
+      if (b === undefined) days.push(a); else for (let d = a; ; d = (d + 1) % 7) { days.push(d); if (d === b) break; }
+    }
+    const spans = /off|closed/.test(m[2]) ? [] : m[2].split(',').map(s => s.trim().split('-').map(t => {
+      const [h, mm] = t.split(':').map(Number); return h * 60 + (mm || 0);
+    }));
+    if (spans.some(s => s.length !== 2 || s.some(isNaN))) return null;
+    days.forEach(d => week[d] = spans);
+  }
+  return week;
+}
+function openStatus(str) {
+  const week = parseHours(str);
+  if (!week) return str ? {cls: 'unknown', text: str.replace(/;/g, ' · ').replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, d => DAY_NO[d])} : null;
+  const now = new Date(), d = now.getDay(), t = now.getHours() * 60 + now.getMinutes();
+  const pad = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  const cur = week[d].find(([a, b]) => t >= a && t < b);
+  if (cur) return {cls: 'open', text: `Åpent · stenger ${pad(cur[1])}`};
+  const later = week[d].find(([a]) => a > t);
+  if (later) return {cls: 'closed', text: `Stengt · åpner ${pad(later[0])}`};
+  for (let i = 1; i <= 7; i++) {
+    const dd = (d + i) % 7;
+    if (week[dd].length) return {cls: 'closed', text: `Stengt · åpner ${i === 1 ? 'i morgen' : DAY_NO[DAYS[dd]]} ${pad(week[dd][0][0])}`};
+  }
+  return {cls: 'closed', text: 'Stengt'};
+}
+
+// ---------- Henting av butikker ----------
+async function timedFetch(url, opts = {}) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+  try { return await fetch(url, {...opts, signal: ctl.signal}); } finally { clearTimeout(timer); }
+}
+function save() { try { localStorage.setItem(CACHE_KEY, JSON.stringify({at: fetchedAt, stores, t: Date.now()})); } catch {} }
+async function loadAll() {
+  try {
+    const res = await timedFetch('../stores.json', {cache: 'no-cache'});
+    if (!res.ok) return false;
+    const list = await res.json();
+    if (!Array.isArray(list) || list.length < 50) return false;
+    stores = list; fetchedAt = {all: true}; save();
+    return true;
+  } catch { return false; }
+}
+function toStore(el) {
+  const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  if (lat == null) return null;
+  const name = (t.name || 'Vinmonopolet').replace(/^Vinmonopolet\s*/i, '').trim() || t['addr:city'] || 'Vinmonopolet';
+  const addr = [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
+  return {id: el.type + el.id, lat, lon, name, addr, hours: t.opening_hours || ''};
+}
+async function loadStores(p) {
+  toast('Henter pollisten …');
+  if (await loadAll()) return;
+  for (const r of RADII) {
+    toast(`Leter etter pol innen ${fmtDist(r)} …`);
+    const q = `[out:json][timeout:25];(nwr["shop"="alcohol"]["brand"="Vinmonopolet"](around:${r},${p.lat.toFixed(5)},${p.lon.toFixed(5)});nwr["shop"="alcohol"]["name"~"Vinmonopolet",i](around:${r},${p.lat.toFixed(5)},${p.lon.toFixed(5)}););out center tags;`;
+    let data = null;
+    for (const url of ENDPOINTS) {
+      try {
+        const res = await timedFetch(url, {method: 'POST', body: 'data=' + encodeURIComponent(q), headers: {'Content-Type': 'application/x-www-form-urlencoded'}});
+        if (res.ok) { data = await res.json(); break; }
+      } catch {}
+    }
+    if (!data) throw new Error('net');
+    const seen = new Set();
+    const list = data.elements.map(toStore).filter(s => s && !seen.has(s.id) && seen.add(s.id));
+    if (list.length) { stores = list; fetchedAt = {...p}; save(); return; }
+  }
+  throw new Error('none');
+}
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (c && Date.now() - c.t < 7 * 864e5) { stores = c.stores; fetchedAt = c.at; }
+  } catch {}
+}
+
+// ---------- Visning ----------
+let toastTimer;
+function toast(txt, sticky) {
+  const t = $('toast'); clearTimeout(toastTimer);
+  t.hidden = !txt; t.textContent = txt || '';
+  if (txt && !sticky) toastTimer = setTimeout(() => t.hidden = true, 4000);
+}
+let targetAlt = 0, target = null;
+function render() {
+  let cur;
+  if (demo) {
+    cur = {name: 'Prøvepolet', addr: '', hours: 'Mo-Fr 10:00-18:00; Sa 10:00-16:00', d: demoDist, brg: 40, lat: 0, lon: 0, demo: true};
+  } else {
+    if (!pos || !stores.length) return;
+    const ranked = stores.map(s => ({...s, d: distance(pos, s)})).sort((a, b) => a.d - b.d);
+    chosen = (manualPick && chosen && ranked.find(s => s.id === chosen.id)) || ranked[0];
+    cur = {...chosen, brg: bearing(pos, chosen)};
+    $('list').innerHTML = ranked.slice(0, 10).map(s =>
+      `<li><button type="button" class="${s.id === chosen.id ? 'sel' : ''}" data-id="${esc(s.id)}"><span>${esc(s.name)}</span><span>${fmtDist(s.d)}</span></button></li>`).join('');
+    $('more').hidden = false;
+    const maps = $('maps'); maps.hidden = false;
+    maps.href = `https://www.google.com/maps/dir/?api=1&destination=${cur.lat},${cur.lon}&travelmode=walking`;
+  }
+  target = cur;
+  const arrived = cur.d <= ARRIVED;
+  targetAlt = altitude(cur.d);
+  $('dist').textContent = arrived ? 'Du er på toppen!' : fmtDist(cur.d);
+  $('name').textContent = cur.name;
+  $('meta').textContent = cur.demo ? milestoneText(targetAlt) : (cur.addr || 'Vinmonopolet');
+  const st = openStatus(cur.hours), pill = $('status');
+  pill.hidden = !st;
+  if (st) { pill.className = 'pill ' + st.cls; pill.textContent = st.text; }
+  $('bubble').toggleAttribute('hidden', !arrived);
+  aim();
+}
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  chosen = stores.find(s => s.id === b.dataset.id); manualPick = true; $('sheet').hidden = true; render();
+});
+$('more').addEventListener('click', () => { $('sheet').hidden = !$('sheet').hidden; });
+
+function turn(cur, tgt) { const d = ((tgt - cur) % 360 + 540) % 360 - 180; return cur + d; }
+function aim() {
+  const h = heading ?? 0;
+  dialAngle = turn(dialAngle, -h);
+  $('dial').setAttribute('transform', `rotate(${dialAngle.toFixed(1)} 100 100)`);
+  if (target) {
+    needleAngle = turn(needleAngle, target.brg - h);
+    $('needle').setAttribute('transform', `rotate(${needleAngle.toFixed(1)} 100 100)`);
+  }
+}
+
+// ---------- Animasjon: høydemåler, polfareren og kameraet ----------
+let shownAlt = 0, hx = BOAT_X, lastT = performance.now(), lastNext = '';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const camY0 = SEA - 335;
+function frame(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  const goal = altToX(targetAlt), dx = goal - hx;
+  const speed = Math.max(70, Math.abs(dx) * 1.3);          // går fortere når det er langt igjen
+  hx = reduce ? goal : hx + Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+  shownAlt += (targetAlt - shownAlt) * (reduce ? 1 : Math.min(1, dt * 3));
+  const walking = Math.abs(goal - hx) > 0.5, inBoat = hx < BOAT_X + 12;
+  const hy = inBoat ? SEA + 2 : gy(hx);
+  const camX = hx - 105, camY = hy - 335;
+  $('cam').setAttribute('transform', `translate(${(-camX).toFixed(1)} ${(-camY).toFixed(1)})`);
+  $('far').setAttribute('transform', `translate(${(-camX * .12).toFixed(1)} ${((camY0 - camY) * .12).toFixed(1)})`);
+  $('mid').setAttribute('transform', `translate(${(-camX * .3).toFixed(1)} ${((camY0 - camY) * .3).toFixed(1)})`);
+  $('hero').setAttribute('transform', `translate(${hx.toFixed(1)} ${hy.toFixed(1)}) scale(1.35)`);
+  $('heroFlip').setAttribute('transform', `scale(${walking && dx < 0 ? -1 : 1} 1)`);
+  const step = walking ? Math.sin(t / 90) * 2 : 0;
+  $('legL').setAttribute('y', -8 + Math.max(0, step)); $('legR').setAttribute('y', -8 + Math.max(0, -step));
+  $('legL').style.display = $('legR').style.display = inBoat ? 'none' : '';
+  $('mohNum').textContent = Math.round(shownAlt).toLocaleString('no');
+  $('mohBar').style.width = (shownAlt / MAX_ALT * 100).toFixed(1) + '%';
+  const n = milestone(shownAlt + 0.5).next, txt = n ? `Neste: ${n.name} ${n.h}` : 'Du er på taket av Norge!';
+  if (txt !== lastNext) { $('next').textContent = txt; lastNext = txt; }
+    setSky(shownAlt / MAX_ALT);
+  requestAnimationFrame(frame);
+}
+const DAY = [[79, 168, 230], [143, 208, 245], [228, 246, 255]], NIGHT = [[10, 15, 42], [29, 43, 83], [90, 50, 110]];
+const mix = (a, b, f) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`;
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let lastSky = -1;
+function setSky(f) {
+  if (Math.abs(f - lastSky) < 0.002) return; lastSky = f;
+  const d = smoothstep(0.05, 0.95, f);                  // hvor "natt" det er
+  ['sk0', 'sk1', 'sk2'].forEach((id, i) => $(id).setAttribute('stop-color', mix(DAY[i], NIGHT[i], d)));
+  $('stars').setAttribute('opacity', smoothstep(0.45, 0.85, f).toFixed(2));
+  $('aurora').setAttribute('opacity', (0.7 * smoothstep(0.6, 0.95, f)).toFixed(2));
+  $('night').setAttribute('opacity', (0.3 * d).toFixed(2));
+}
+requestAnimationFrame(frame);
+
+// ---------- Kompass ----------
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;           // iPhone
+  else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;                // Android
+  if (h == null) return;
+  h = (h + (screen.orientation?.angle || window.orientation || 0) + 360) % 360;
+  smooth = smooth == null ? h : (smooth + 0.25 * ((((h - smooth) % 360) + 540) % 360 - 180) + 360) % 360;
+  heading = smooth; hasCompass = true;
+  aim();
+}
+async function startCompass() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission();
+  } catch {}
+  if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOrient);
+  else addEventListener('deviceorientation', onOrient);
+}
+
+// ---------- Posisjon ----------
+let busy = false, greeted = false;
+async function onPos(p) {
+  pos = {lat: p.coords.latitude, lon: p.coords.longitude};
+  if (!busy && (!fetchedAt || (!fetchedAt.all && distance(pos, fetchedAt) > 5000))) {
+    busy = true;
+    try { await loadStores(pos); }
+    catch (e) { if (!stores.length) toast(e.message === 'none' ? 'Fant ingen pol i nærheten. Er du på Svalbard?' : 'Klarte ikke å hente pollisten. Sjekk nettet og prøv igjen.', true); }
+    busy = false;
+  }
+  if (demo) return;
+  render();
+  if (stores.length && !greeted) {
+    greeted = true;
+    toast(hasCompass ? 'Hold telefonen flatt og følg kompasset!' : 'Fant ikke kompass, så nord er rett opp.');
+  }
+}
+function onPosErr(err) {
+  toast(err.code === 1 ? 'Du må tillate posisjon for å starte ekspedisjonen.' : 'Fant ikke posisjonen din. Prøv igjen ute.', true);
+  $('intro').hidden = false;
+}
+$('start').addEventListener('click', () => {
+  if (!('geolocation' in navigator)) return toast('Nettleseren din støtter ikke posisjon.', true);
+  if (!isSecureContext) return toast('Polfarer må åpnes over https for å bruke GPS og kompass.', true);
+  demo = false; $('demo').hidden = true; $('intro').hidden = true;
+  toast('Finner ut hvor du er …', true);
+  startCompass();
+  navigator.geolocation.watchPosition(onPos, onPosErr, {enableHighAccuracy: true, maximumAge: 10000, timeout: 20000});
+});
+
+// ---------- Prøvemodus ----------
+const demoFromRange = v => Math.round(Math.expm1(v / 1000 * Math.log(30001)));
+function updateDemo() {
+  demoDist = demoFromRange(+$('demoRange').value);
+  $('demoVal').textContent = fmtDist(demoDist);
+  render();
+}
+$('demoBtn').addEventListener('click', () => {
+  demo = true; $('intro').hidden = true; $('demo').hidden = false;
+  startCompass(); updateDemo();
+  toast('Dra i spaken for å late som du går mot polet');
+});
+$('demoRange').addEventListener('input', updateDemo);
+
+loadCache();
+}
+</script>
+</body>
+</html>
