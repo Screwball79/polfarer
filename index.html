@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polfarer</title>
+<meta name="description" content="Et tegneserieaktig kompass som peker deg til nærmeste polutsalg.">
+<meta name="theme-color" content="#124734">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#124734;--bg2:#0a2e22;--ink:#1b2a21;--paper:#f2e8d2;--wine:#7a2b22;--sun:#d8b25a;--mint:#a8d8a0}
+*{box-sizing:border-box;min-width:0}
+html{min-height:100%;background:linear-gradient(var(--bg),var(--bg2)) fixed var(--bg2)}
+body{margin:0;font:17px/1.4 Fredoka,system-ui,sans-serif;color:var(--paper);overflow-x:clip;
+  background:radial-gradient(circle at 15% 20%,#ffffff14 0 40px,transparent 41px),
+             radial-gradient(circle at 85% 70%,#ffffff10 0 70px,transparent 71px),
+             radial-gradient(circle at 70% 12%,#ffffff0d 0 22px,transparent 23px),
+             radial-gradient(circle at 25% 85%,#ffffff0d 0 30px,transparent 31px),
+             transparent;
+  padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 28px}
+h1{margin:0;font-weight:700;font-size:44px;line-height:1.05;letter-spacing:.5px;color:var(--paper);
+  text-shadow:3px 3px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink)}
+.tag{margin:-6px 0 4px;opacity:.9}
+.compass{position:relative;width:min(86vw,400px);aspect-ratio:1}
+.compass svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(6px 9px 6px #00000066)}
+#dial,#needle{transform-origin:200px 200px;transform-box:view-box}
+#needle{transition:transform .12s linear}
+.wobble #needle{animation:wob 1.2s ease-in-out infinite}
+@keyframes wob{0%,100%{rotate:-8deg}50%{rotate:8deg}}
+.card{width:100%;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:26px;
+  box-shadow:6px 6px 0 var(--ink);padding:16px 20px;text-align:center}
+.dist{font-size:52px;font-weight:700;line-height:1}
+.name{font-size:21px;font-weight:600;margin-top:4px}
+.meta{font-size:15px;opacity:.8;margin-top:4px}
+.pill{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:99px;border:3px solid var(--ink);font-weight:600;font-size:15px}
+.open{background:var(--mint)}.closed{background:#e9a68f}.unknown{background:#eee}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+button,.btn{font:inherit;font-weight:700;font-size:19px;color:var(--ink);background:var(--sun);border:4px solid var(--ink);
+  border-radius:99px;padding:12px 26px;min-height:52px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s}
+button:active,.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+button:focus-visible,.btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn.alt,button.alt{background:var(--paper)}
+.hint{font-size:15px;opacity:.9;text-align:center;max-width:420px}
+.hint.warn{background:#00000040;border-radius:14px;padding:8px 12px}
+details{width:100%}
+summary{cursor:pointer;font-weight:600;text-align:center;padding:8px;min-height:44px}
+ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+ol li{background:#ffffff14;border:2px solid #ffffff33;border-radius:14px;padding:8px 12px;display:flex;justify-content:space-between;gap:10px}
+ol li.sel{border-color:var(--sun)}
+ol button{all:unset;cursor:pointer;flex:1;text-align:left}
+footer{font-size:13px;opacity:.75;text-align:center;margin-top:auto;padding-top:10px}
+footer a{color:inherit}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#needle{transition:none}.wobble #needle{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Polfarer</h1>
+  <p class="tag">Kompasset som alltid finner veien til polet</p>
+
+  <div class="compass" id="compass">
+    <svg viewBox="0 0 400 400" aria-hidden="true">
+      <defs>
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.008 0.16" numOctaves="3" seed="7"/>
+          <feColorMatrix values="0 0 0 0 .36  0 0 0 0 .2  0 0 0 0 .09  0 0 0 -2.2 1.35"/>
+          <feComposite in2="SourceGraphic" operator="in"/>
+        </filter>
+        <filter id="stain"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="3"/>
+          <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .36  0 0 0 0 .16  0 0 0 -1.6 .9"/>
+          <feComposite in2="SourceGraphic" operator="in"/></filter>
+        <radialGradient id="wood" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#b9783f"/><stop offset=".7" stop-color="#8a5025"/><stop offset="1" stop-color="#5c3216"/></radialGradient>
+        <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8c"/><stop offset=".45" stop-color="#c49a3c"/><stop offset=".6" stop-color="#e9c96f"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
+        <radialGradient id="paper" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f6ecd2"/><stop offset=".75" stop-color="#e8d7ad"/><stop offset="1" stop-color="#c9ad74"/></radialGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b3a29"/><stop offset=".35" stop-color="#1f6b4c"/><stop offset=".6" stop-color="#145a3f"/><stop offset="1" stop-color="#082a1e"/></linearGradient>
+        <mask id="ring"><circle cx="200" cy="200" r="193" fill="#fff"/><circle cx="200" cy="200" r="160" fill="#000"/></mask>
+      </defs>
+      <!-- treramme -->
+      <circle cx="200" cy="200" r="193" fill="url(#wood)"/>
+      <rect width="400" height="400" fill="#8a5025" filter="url(#grain)" mask="url(#ring)"/>
+      <circle cx="200" cy="200" r="193" fill="none" stroke="#2b1a0e" stroke-width="6"/>
+      <circle cx="200" cy="200" r="186" fill="none" stroke="#ffffff22" stroke-width="3"/>
+      <g id="screws"></g>
+      <!-- messing og skive -->
+      <circle cx="200" cy="200" r="160" fill="url(#brass)" stroke="#2b1a0e" stroke-width="4"/>
+      <circle cx="200" cy="200" r="149" fill="url(#paper)" stroke="#6b4a1c" stroke-width="3"/>
+      <circle cx="200" cy="200" r="149" fill="#c9a76a" filter="url(#stain)" opacity=".55"/>
+      <g id="dial">
+        <g id="ticks"></g>
+        <g id="rose"></g>
+        <g font-family="'IM Fell English SC', Georgia, serif" font-size="27" text-anchor="middle" dominant-baseline="central" fill="#1b2a21">
+          <text x="200" y="98" fill="#7a2b22">N</text>
+          <text x="302" y="200">Ø</text>
+          <text x="200" y="302">S</text>
+          <text x="98" y="200">V</text>
+        </g>
+      </g>
+      <!-- Nålen: en grønn vinflaske -->
+      <g id="needle">
+        <path d="M200 326 L190 252 L210 252 Z" fill="#2b1a0e" opacity=".3"/>
+        <path d="M190 76 h20 v26 c0 12 18 20 18 44 v92 c0 10 -7 16 -16 16 h-24 c-9 0 -16 -6 -16 -16 v-92 c0 -24 18 -32 18 -44 z"
+              fill="url(#glass)" stroke="#11190f" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M187 66 h26 v22 h-26 z" fill="url(#brass)" stroke="#11190f" stroke-width="5" stroke-linejoin="round"/>
+        <rect x="178" y="140" width="44" height="44" rx="6" fill="#f2e8d2" stroke="#11190f" stroke-width="4"/>
+        <rect x="183" y="145" width="34" height="34" rx="3" fill="none" stroke="#b08a3e" stroke-width="2"/>
+        <circle cx="194" cy="157" r="5" fill="#124734"/><circle cx="206" cy="157" r="5" fill="#124734"/><circle cx="200" cy="167" r="5" fill="#124734"/>
+        <path d="M200 152 q3 -6 8 -6" fill="none" stroke="#124734" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M195 112 c-5 8 -7 14 -8 22 M188 196 v32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+      </g>
+      <circle cx="200" cy="200" r="13" fill="url(#brass)" stroke="#2b1a0e" stroke-width="4"/>
+      <circle cx="197" cy="197" r="3.5" fill="#fff6" />
+      <!-- glassrefleks -->
+      <path d="M92 150 A115 115 0 0 1 190 72" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".28"/>
+      <path d="M106 176 A100 100 0 0 1 120 130" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".22"/>
+    </svg>
+  </div>
+
+  <section class="card" id="info" aria-live="polite">
+    <div class="dist" id="dist">?</div>
+    <div class="name" id="name">Klar for polferd?</div>
+    <div class="meta" id="meta">Trykk på knappen, så finner vi nærmeste pol.</div>
+    <span class="pill unknown" id="status" hidden></span>
+  </section>
+
+  <div class="row">
+    <button id="start" type="button">Finn polet!</button>
+    <a class="btn alt" id="maps" href="#" target="_blank" rel="noopener" hidden>Vis vei i kart</a>
+  </div>
+  <p class="hint" id="hint"></p>
+
+  <details id="more" hidden>
+    <summary>Andre pol i nærheten</summary>
+    <ol id="list"></ol>
+  </details>
+
+  <footer>
+    Uoffisiell hobbyapp, ikke tilknyttet Vinmonopolet. Butikkdata © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragsytere</a>.
+    Åpningstider kan avvike, f.eks. på helligdager. Drikk med måte!
+  </footer>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+];
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const RADII = [15000, 60000, 250000, 800000];
+const CACHE_KEY = 'polfarer-cache-v1';
+
+let pos = null, stores = [], fetchedAt = null, chosen = null, manualPick = false;
+let heading = null, smooth = null, hasCompass = false, needleAngle = 0;
+
+// Tikkmerker, gradtall, kompassrose og skruer
+const P = (r, d) => [200 + Math.sin(rad(d)) * r, 200 - Math.cos(rad(d)) * r].map(n => n.toFixed(1)).join(' ');
+$('ticks').innerHTML = Array.from({length: 72}, (_, i) => {
+  const d = i * 5, r1 = d % 30 === 0 ? 128 : d % 10 === 0 ? 134 : 139;
+  return `<path d="M${P(r1, d)} L${P(146, d)}" stroke="#3b2a14" stroke-width="${d % 30 ? 1.6 : 3}"/>`;
+}).join('') + `<circle cx="200" cy="200" r="126" fill="none" stroke="#3b2a14" stroke-width="1.5"/>` +
+  [30, 60, 120, 150, 210, 240, 300, 330].map(d => {
+    const [x, y] = P(116, d).split(' ');
+    return `<text x="${x}" y="${y}" font-family="'IM Fell English SC',Georgia,serif" font-size="13" fill="#3b2a14" text-anchor="middle" dominant-baseline="middle" transform="rotate(${d} ${x} ${y})">${d}</text>`;
+  }).join('');
+const point = (d, len, w, dark, light) =>
+  `<path d="M200 200 L${P(w, d - 45)} L${P(len, d)} Z" fill="${dark}" stroke="#3b2a14" stroke-width="1.2"/>` +
+  `<path d="M200 200 L${P(w, d + 45)} L${P(len, d)} Z" fill="${light}" stroke="#3b2a14" stroke-width="1.2"/>`;
+$('rose').innerHTML =
+  `<circle cx="200" cy="200" r="62" fill="none" stroke="#3b2a1488" stroke-width="1"/><circle cx="200" cy="200" r="50" fill="none" stroke="#3b2a1466" stroke-width="5" stroke-dasharray="2 4"/>` +
+  [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map(d => point(d, 50, 8, '#b9a06a', '#efe2bf')).join('') +
+  [45, 135, 225, 315].map(d => point(d, 66, 12, '#7a2b22', '#e6d3a6')).join('') +
+  [0, 90, 180, 270].map(d => point(d, 84, 18, '#124734', '#f2e8d2')).join('');
+$('screws').innerHTML = [45, 135, 225, 315].map(d => {
+  const [x, y] = P(176, d).split(' ');
+  return `<circle cx="${x}" cy="${y}" r="6.5" fill="url(#brass)" stroke="#2b1a0e" stroke-width="2"/><path d="M${x - 4} ${y} h8" stroke="#2b1a0e" stroke-width="2" transform="rotate(${d * 1.7} ${x} ${y})"/>`;
+}).join('');
+
+// ---------- Geometri ----------
+function distance(a, b) {
+  const R = 6371000, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b) {
+  const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon));
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+const fmtDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('no', {maximumFractionDigits: m < 10000 ? 1 : 0})} km`;
+
+// ---------- Åpningstider (enkel OSM-tolker) ----------
+const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const DAY_NO = {Mo: 'man', Tu: 'tir', We: 'ons', Th: 'tor', Fr: 'fre', Sa: 'lør', Su: 'søn', PH: 'helligdag'};
+function parseHours(str) {
+  if (!str) return null;
+  const week = Array.from({length: 7}, () => []);
+  for (const part of str.split(';').map(s => s.trim()).filter(Boolean)) {
+    const m = part.match(/^([A-Za-z,\- ]+?)\s+(off|closed|[\d:,\- ]+)$/);
+    if (!m) { if (/^PH/.test(part)) continue; return null; }
+    const days = [];
+    for (const seg of m[1].split(',').map(s => s.trim())) {
+      if (seg === 'PH') continue;
+      const [a, b] = seg.split('-').map(s => DAYS.indexOf(s.trim()));
+      if (a < 0 || (b !== undefined && b < 0)) return null;
+      if (b === undefined) days.push(a); else for (let d = a; ; d = (d + 1) % 7) { days.push(d); if (d === b) break; }
+    }
+    const spans = /off|closed/.test(m[2]) ? [] : m[2].split(',').map(s => s.trim().split('-').map(t => {
+      const [h, mm] = t.split(':').map(Number); return h * 60 + (mm || 0);
+    }));
+    if (spans.some(s => s.length !== 2 || s.some(isNaN))) return null;
+    days.forEach(d => week[d] = spans);
+  }
+  return week;
+}
+function openStatus(str) {
+  const week = parseHours(str);
+  if (!week) return str ? {cls: 'unknown', text: str.replace(/;/g, ' · ').replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, d => DAY_NO[d])} : null;
+  const now = new Date(), d = now.getDay(), t = now.getHours() * 60 + now.getMinutes();
+  const pad = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  const cur = week[d].find(([a, b]) => t >= a && t < b);
+  if (cur) return {cls: 'open', text: `Åpent nå · stenger ${pad(cur[1])}`};
+  const later = week[d].find(([a]) => a > t);
+  if (later) return {cls: 'closed', text: `Stengt · åpner ${pad(later[0])} i dag`};
+  for (let i = 1; i <= 7; i++) {
+    const dd = (d + i) % 7;
+    if (week[dd].length) return {cls: 'closed', text: `Stengt · åpner ${i === 1 ? 'i morgen' : DAY_NO[DAYS[dd]]} ${pad(week[dd][0][0])}`};
+  }
+  return {cls: 'closed', text: 'Stengt'};
+}
+
+// ---------- Henting av butikker ----------
+function query(lat, lon, r) {
+  return `[out:json][timeout:25];(nwr["shop"="alcohol"]["brand"="Vinmonopolet"](around:${r},${lat},${lon});` +
+         `nwr["shop"="alcohol"]["name"~"Vinmonopolet",i](around:${r},${lat},${lon}););out center tags;`;
+}
+async function overpass(q) {
+  let lastErr;
+  for (const url of ENDPOINTS) {
+    try {
+      const res = await fetch(url, {method: 'POST', body: 'data=' + encodeURIComponent(q),
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'}});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+function toStore(el) {
+  const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  if (lat == null) return null;
+  const name = (t.name || 'Vinmonopolet').replace(/^Vinmonopolet\s*/i, '').trim() || t['addr:city'] || 'Vinmonopolet';
+  const addr = [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
+  return {id: el.type + el.id, lat, lon, name, addr, hours: t.opening_hours || ''};
+}
+async function loadStores(p) {
+  for (const r of RADII) {
+    setMsg(`Leter etter pol innen ${fmtDist(r)} …`);
+    const data = await overpass(query(p.lat.toFixed(5), p.lon.toFixed(5), r));
+    const seen = new Set();
+    const list = data.elements.map(toStore).filter(s => s && !seen.has(s.id) && seen.add(s.id));
+    if (list.length) {
+      stores = list; fetchedAt = {...p};
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({at: fetchedAt, stores, t: Date.now()})); } catch {}
+      return;
+    }
+  }
+  throw new Error('none');
+}
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (c && Date.now() - c.t < 7 * 864e5) { stores = c.stores; fetchedAt = c.at; }
+  } catch {}
+}
+
+// ---------- Visning ----------
+function setMsg(txt, warn) { const h = $('hint'); h.textContent = txt || ''; h.classList.toggle('warn', !!warn); }
+function render() {
+  if (!pos || !stores.length) return;
+  const ranked = stores.map(s => ({...s, d: distance(pos, s)})).sort((a, b) => a.d - b.d);
+  if (!manualPick || !chosen || !ranked.find(s => s.id === chosen.id)) chosen = ranked[0];
+  else chosen = ranked.find(s => s.id === chosen.id);
+  const arrived = chosen.d < 40;
+  $('dist').textContent = arrived ? 'Skål!' : fmtDist(chosen.d);
+  $('name').textContent = arrived ? `Du er fremme ved ${chosen.name}` : chosen.name;
+  $('meta').textContent = chosen.addr || 'Vinmonopolet';
+  const st = openStatus(chosen.hours), pill = $('status');
+  pill.hidden = !st;
+  if (st) { pill.className = 'pill ' + st.cls; pill.textContent = st.text; }
+  $('compass').classList.toggle('wobble', arrived);
+  const maps = $('maps');
+  maps.hidden = false;
+  maps.href = `https://www.google.com/maps/dir/?api=1&destination=${chosen.lat},${chosen.lon}&travelmode=walking`;
+  $('more').hidden = ranked.length < 2;
+  $('list').innerHTML = ranked.slice(0, 8).map(s =>
+    `<li class="${s.id === chosen.id ? 'sel' : ''}"><button type="button" data-id="${esc(s.id)}">${esc(s.name)}</button><span>${fmtDist(s.d)}</span></li>`).join('');
+  aim();
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  chosen = stores.find(s => s.id === b.dataset.id); manualPick = true; render();
+});
+
+// Snur nåla korteste vei, uten hopp ved 0/360
+function turn(cur, target) { let d = ((target - cur) % 360 + 540) % 360 - 180; return cur + d; }
+let dialAngle = 0;
+function aim() {
+  const h = heading ?? 0;
+  dialAngle = turn(dialAngle, -h);
+  $('dial').style.transform = `rotate(${dialAngle}deg)`;
+  if (pos && chosen) {
+    needleAngle = turn(needleAngle, bearing(pos, chosen) - h);
+    $('needle').style.transform = `rotate(${needleAngle}deg)`;
+  }
+}
+
+// ---------- Kompass ----------
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;           // iOS
+  else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;                // Android
+  if (h == null) return;
+  h = (h + (screen.orientation?.angle || window.orientation || 0) + 360) % 360;
+  smooth = smooth == null ? h : (smooth + 0.25 * ((((h - smooth) % 360) + 540) % 360 - 180) + 360) % 360;
+  heading = smooth;
+  if (!hasCompass) { hasCompass = true; if (pos) setMsg('Hold telefonen flatt og følg flaska!'); }
+  aim();
+}
+async function startCompass() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      await DeviceOrientationEvent.requestPermission();
+    }
+  } catch {}
+  if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOrient);
+  else addEventListener('deviceorientation', onOrient);
+}
+
+// ---------- Posisjon ----------
+let busy = false;
+async function onPos(p) {
+  pos = {lat: p.coords.latitude, lon: p.coords.longitude};
+  if (!busy && (!fetchedAt || distance(pos, fetchedAt) > 5000)) {
+    busy = true;
+    try { await loadStores(pos); }
+    catch (e) {
+      if (!stores.length) setMsg(e.message === 'none' ? 'Fant ingen pol i nærheten. Er du på Svalbard?' : 'Klarte ikke å hente butikker. Sjekk nettet og prøv igjen.', true);
+    }
+    busy = false;
+  }
+  render();
+  if (stores.length) setMsg(hasCompass ? 'Hold telefonen flatt og følg flaska!' :
+    'Fant ikke noe kompass på denne enheten, så skiva har nord rett opp.', !hasCompass);
+}
+function onPosErr(err) {
+  setMsg(err.code === 1 ? 'Du må tillate posisjon for at Polfarer skal finne veien.' : 'Fant ikke posisjonen din. Prøv igjen ute i frisk luft.', true);
+  $('start').hidden = false;
+}
+
+$('start').addEventListener('click', async () => {
+  if (!('geolocation' in navigator)) return setMsg('Nettleseren din støtter ikke posisjon.', true);
+  if (!isSecureContext) return setMsg('Polfarer må åpnes over https for å få bruke GPS og kompass.', true);
+  $('start').hidden = true;
+  setMsg('Finner ut hvor du er …');
+  startCompass();
+  navigator.geolocation.watchPosition(onPos, onPosErr, {enableHighAccuracy: true, maximumAge: 10000, timeout: 20000});
+});
+
+loadCache();
+}
+</script>
+</body>
+</html>

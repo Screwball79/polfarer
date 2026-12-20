@@ -1,0 +1,11 @@
+{
+  "name": "Polfarer",
+  "short_name": "Polfarer",
+  "description": "Kompasset som peker til nærmeste polet.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#124734",
+  "theme_color": "#124734",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
