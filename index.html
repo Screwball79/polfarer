@@ -31,10 +31,8 @@ h1{margin:0;font-weight:700;font-size:44px;line-height:1.05;letter-spacing:.5px;
 .tag{margin:-6px 0 4px;opacity:.9}
 .compass{position:relative;width:min(86vw,400px);aspect-ratio:1}
 .compass svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(6px 9px 6px #00000066)}
-#dial,#needle{transform-origin:200px 200px;transform-box:view-box}
-#needle{transition:transform .12s linear}
-.wobble #needle{animation:wob 1.2s ease-in-out infinite}
-@keyframes wob{0%,100%{rotate:-8deg}50%{rotate:8deg}}
+.wobble svg{animation:wob 1.2s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .card{width:100%;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:26px;
   box-shadow:6px 6px 0 var(--ink);padding:16px 20px;text-align:center}
 .dist{font-size:52px;font-weight:700;line-height:1}
@@ -60,7 +58,7 @@ ol button{all:unset;cursor:pointer;flex:1;text-align:left}
 footer{font-size:13px;opacity:.75;text-align:center;margin-top:auto;padding-top:10px}
 footer a{color:inherit}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){#needle{transition:none}.wobble #needle{animation:none}}
+@media(prefers-reduced-motion:reduce){.wobble svg{animation:none}}
 </style>
 </head>
 <body>
@@ -320,10 +318,10 @@ let dialAngle = 0;
 function aim() {
   const h = heading ?? 0;
   dialAngle = turn(dialAngle, -h);
-  $('dial').style.transform = `rotate(${dialAngle}deg)`;
+  $('dial').setAttribute('transform', `rotate(${dialAngle.toFixed(1)} 200 200)`);
   if (pos && chosen) {
     needleAngle = turn(needleAngle, bearing(pos, chosen) - h);
-    $('needle').style.transform = `rotate(${needleAngle}deg)`;
+    $('needle').setAttribute('transform', `rotate(${needleAngle.toFixed(1)} 200 200)`);
   }
 }
 
